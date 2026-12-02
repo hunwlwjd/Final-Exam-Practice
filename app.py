@@ -230,10 +230,20 @@ if st.session_state.result:
                 st.table([{'불인정 답안':k,'이유':v} for k,v in REJECT[name]])
                 if name=='문자 언어':st.caption('역할은 네 가지 핵심 내용을 모두 요약해야 합니다. 효과는 기부 현황·문제점·개선 방안 세 가지를 모두 논리적 또는 구체적으로 이해한다는 의미가 필요합니다. 하나라도 누락하면 해당 항목은 0점입니다.')
                 if name=='그림':st.caption('‘온라인 플랫폼 기부’와 ‘크라우드 펀딩’은 같은 의미로 인정합니다. ‘그림으로 제시함’만으로는 역할 점수를 인정하지 않습니다.')
+           def reset_answer():
+    st.session_state.answer = ''
+    st.session_state.result = None
 
 st.write('')
-left,right=st.columns([5,2],vertical_alignment='center')
-with left:st.caption('답안을 초기화하고 처음부터 다시 풀고 싶다면 다음의 버튼을 누르세요.')
+left, right = st.columns([5, 2], vertical_alignment='center')
+
+with left:
+    st.caption('답안을 초기화하고 처음부터 다시 풀고 싶다면 다음의 버튼을 누르세요.')
+
 with right:
-    if st.button('처음부터 다시 풀기',use_container_width=True):
-        st.session_state.answer='';st.session_state.result=None;st.rerun()
+    st.button(
+        '처음부터 다시 풀기',
+        use_container_width=True,
+        key='reset_practice',
+        on_click=reset_answer
+    )
