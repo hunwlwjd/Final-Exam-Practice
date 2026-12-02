@@ -1,5 +1,6 @@
 import re
 import html
+import logging
 import streamlit as st
 
 st.set_page_config(page_title='기부의 새로운 풍경', page_icon='🌱', layout='centered')
@@ -120,16 +121,16 @@ def grade_c3(raw):
         content=has(role,'세계기부지수','기부지수') and has(role,'국가','나라','순위')
         manner=visual or has(role,'막대그래프로제시','막대그래프로표현','막대그래프로나타','막대그래프로비교')
         role_ok=content and manner
-        eff_ok=(has(effect,'국가별','국가간','나라별','여러나라','다른나라') and has(effect,'비교','차이','상대적','순위')) or (has(effect,'우리나라','한국') and has(effect,'낮은순위','순위가낮','상대적으로낮','순위가뒤','79위'))
+        effect_ok=(has(effect,'국가별','국가간','나라별','여러나라','다른나라') and has(effect,'비교','차이','상대적','순위')) or (has(effect,'우리나라','한국') and has(effect,'낮은순위','순위가낮','상대적으로낮','순위가뒤','79위'))
     elif el=='기부 참여율과 기부 의향에 대한 그래프':
         content=has(role,'기부참여율','기부경험','기부참여','기부율') and has(role,'기부의향','기부의사') and has(role,'연도별','연도에따른','연도','시간','변화','추이')
         manner=visual or has(role,'꺾은선그래프로제시','꺾은선그래프로나타','꺾은선그래프로표현')
         role_ok=content and manner
-        eff_ok=has(effect,'기부참여율','기부율','기부참여') and has(effect,'변화','추이','감소','낮다','낮은','낮음','떨어','줄어','하락')
+        effect_ok=has(effect,'기부참여율','기부율','기부참여') and has(effect,'변화','추이','감소','낮다','낮은','낮음','떨어','줄어','하락')
     elif el=='그림':
         content=has(role,'온라인','플랫폼','크라우드펀딩','크라우드') and has(role,'기부','모금','펀딩')
         role_ok=content and visual
-        eff_ok=(has(effect,'온라인','플랫폼','크라우드펀딩','크라우드') and has(effect,'기부방식','기부방법','펀딩방식','펀딩방법','모금방식','모금방법') and (has(effect,'이해','알수있','알게되') or (has(effect,'직관적으로','직관적') and has(effect,'전달','보여','제시'))))
+        effect_ok=(has(effect,'온라인','플랫폼','크라우드펀딩','크라우드') and has(effect,'기부방식','기부방법','펀딩방식','펀딩방법','모금방식','모금방법') and (has(effect,'이해','알수있','알게되') or (has(effect,'직관적으로','직관적') and has(effect,'전달','보여','제시'))))
     else:
         # All four content groups required for role.
         role_groups=[('기부실태','기부현황','기부문화현황','기부참여현황'),('기부참여율이낮은이유','기부율이낮은이유','기부참여율이낮은원인','기부하지않는이유','기부율이낮은원인','기부참여가저조한이유'),('기부참여를높이기위한방안','기부참여를높이는방안','기부참여율을높이는방법','기부활성화방안','기부참여확대방안','기부율을높이는방법','기부를늘리는방법'),('기부의의미','기부의가치','기부의의의')]
@@ -169,28 +170,28 @@ st.markdown('''<div class="worksheet"><b>〈보기〉</b><br>
 </div>''',unsafe_allow_html=True)
 st.write('')
 st.markdown('''<div class="worksheet"><b>〈조건〉</b><br>
-1. 자료의 주요 내용을 정리한 〈보기〉의 ⓐ, ⓑ에 들어갈 내용을 자료에서 찾아 서술할 것. (각 1점, 총 2점)<br>
+1. 자료의 주요 내용을 정리한 〈보기〉에서 ⓐ, ⓑ에 들어갈 적절한 말을 찾아 서술할 것. (각 1점, 총 2점)<br>
 2. 이 자료에 내재된 ‘기부’에 대한 필자의 관점을 서술할 것. (2점)<br>
 3. 이 자료에 사용된 복합양식 표현 요소를 한 가지 제시하고, 해당 표현 요소의 역할과 효과를 서술할 것. (3점)
 </div>''',unsafe_allow_html=True)
 st.write('')
 st.caption('답안은 하나의 입력창에 작성하되, 조건 1·2·3을 구분하여 적어 주세요. 예: 1. … / 2. … / 3. …')
-if 'result' not in st.session_state:
-    st.session_state.result = None
-
-st.text_area(
-    '나의 답안',
-    key='answer',
-    height=240,
-    placeholder=''
-)
+if 'answer' not in st.session_state:st.session_state.answer=''
+if 'result' not in st.session_state:st.session_state.result=None
+st.text_area('나의 답안',key='answer',height=240,placeholder='')
 if st.button('답안 제출 및 채점',type='primary',use_container_width=True):
     raw=st.session_state.answer.strip()
     if not raw:st.warning('답안을 먼저 작성해 주세요.')
     else:
-        sections,ambiguous=split_answers(raw)
-        c1=grade_c1(sections[0]);c2=grade_c2(sections[1]);c3,element,uncertain=grade_c3(sections[2])
-        st.session_state.result={'groups':[c1,c2,c3],'element':element,'review':ambiguous or uncertain,'parts':sections}
+        st.session_state.result=None
+        st.session_state.attempted=True
+        try:
+            sections,ambiguous=split_answers(raw)
+            c1=grade_c1(sections[0]);c2=grade_c2(sections[1]);c3,element,uncertain=grade_c3(sections[2])
+            st.session_state.result={'groups':[c1,c2,c3],'element':element,'review':ambiguous or uncertain,'parts':sections}
+        except Exception:
+            logging.exception('Grading failed')
+            st.warning('자동 채점 중 문제가 발생했습니다. 답안은 유지되며 아래에서 모범답안을 확인할 수 있습니다.')
 
 if st.session_state.result:
     r=st.session_state.result
@@ -201,11 +202,13 @@ if st.session_state.result:
         st.markdown(f'#### {heading} — {scores[i]} / {maximum}점')
         for label,g in zip(items,groups[i]):
             st.write(f'**{label} — {g["score"]} / 1점**')
-            if g['score']:st.success(g['yes'],icon='✅')
-            else:st.info(g['no'],icon='📝')
+            if g['score']:st.success(g['yes'])
+            else:st.info(g['no'])
     if r['review']:st.warning('조건 구분 또는 표현 요소 명칭이 모호하여 교사의 확인이 필요할 수 있습니다. 조건별로 1. / 2. / 3.을 붙여 다시 작성해 보세요.')
     st.caption('이 점수는 규칙 기반 연습용 자동 채점 결과입니다. 의미가 같은 새로운 표현이나 복합 문장은 잘못 판정될 수 있으므로 최종 점수는 교사가 확인해야 합니다.')
     st.divider()
+if st.session_state.get('attempted',False) or st.session_state.result:
+    r=st.session_state.result or {'element':None}
     tab1,tab2=st.tabs(['모범답안 · 인정 답안','채점 기준 · 불인정 답안'])
     with tab1:
         st.markdown('### 조건 1. 〈보기〉의 빈칸 채우기 (2점)')
@@ -236,24 +239,14 @@ if st.session_state.result:
                 st.table([{'불인정 답안':k,'이유':v} for k,v in REJECT[name]])
                 if name=='문자 언어':st.caption('역할은 네 가지 핵심 내용을 모두 요약해야 합니다. 효과는 기부 현황·문제점·개선 방안 세 가지를 모두 논리적 또는 구체적으로 이해한다는 의미가 필요합니다. 하나라도 누락하면 해당 항목은 0점입니다.')
                 if name=='그림':st.caption('‘온라인 플랫폼 기부’와 ‘크라우드 펀딩’은 같은 의미로 인정합니다. ‘그림으로 제시함’만으로는 역할 점수를 인정하지 않습니다.')
-           def reset_answer():
-    st.session_state.answer = ''
-    st.session_state.result = None
-
-def reset_answer():
-    st.session_state.answer = ''
-    st.session_state.result = None
 
 st.write('')
-left, right = st.columns([5, 2], vertical_alignment='center')
-
-with left:
-    st.caption('답안을 초기화하고 처음부터 다시 풀고 싶다면 다음의 버튼을 누르세요.')
+left,right=st.columns([5,2],vertical_alignment='center')
+with left:st.caption('답안을 초기화하고 처음부터 다시 풀고 싶다면 다음의 버튼을 누르세요.')
+def reset_answer():
+    st.session_state.answer=''
+    st.session_state.result=None
+    st.session_state.attempted=False
 
 with right:
-    st.button(
-        '처음부터 다시 풀기',
-        use_container_width=True,
-        key='reset_practice',
-        on_click=reset_answer
-    )
+    st.button('처음부터 다시 풀기',use_container_width=True,on_click=reset_answer)
