@@ -175,9 +175,15 @@ st.markdown('''<div class="worksheet"><b>〈조건〉</b><br>
 </div>''',unsafe_allow_html=True)
 st.write('')
 st.caption('답안은 하나의 입력창에 작성하되, 조건 1·2·3을 구분하여 적어 주세요. 예: 1. … / 2. … / 3. …')
-if 'answer' not in st.session_state:st.session_state.answer=''
-if 'result' not in st.session_state:st.session_state.result=None
-st.text_area('나의 답안',key='answer',height=240,placeholder='')
+if 'result' not in st.session_state:
+    st.session_state.result = None
+
+st.text_area(
+    '나의 답안',
+    key='answer',
+    height=240,
+    placeholder=''
+)
 if st.button('답안 제출 및 채점',type='primary',use_container_width=True):
     raw=st.session_state.answer.strip()
     if not raw:st.warning('답안을 먼저 작성해 주세요.')
@@ -231,6 +237,10 @@ if st.session_state.result:
                 if name=='문자 언어':st.caption('역할은 네 가지 핵심 내용을 모두 요약해야 합니다. 효과는 기부 현황·문제점·개선 방안 세 가지를 모두 논리적 또는 구체적으로 이해한다는 의미가 필요합니다. 하나라도 누락하면 해당 항목은 0점입니다.')
                 if name=='그림':st.caption('‘온라인 플랫폼 기부’와 ‘크라우드 펀딩’은 같은 의미로 인정합니다. ‘그림으로 제시함’만으로는 역할 점수를 인정하지 않습니다.')
            def reset_answer():
+    st.session_state.answer = ''
+    st.session_state.result = None
+
+def reset_answer():
     st.session_state.answer = ''
     st.session_state.result = None
 
